@@ -37,8 +37,8 @@ export function StepCapture({
   const [cropRight, setCropRight] = useState(0);
   const [showCropControls, setShowCropControls] = useState(false);
 
-  const [model, setModel] = useState<"gemini-2.5-flash" | "gemini-2.5-pro">(
-    "gemini-2.5-flash"
+  const [model, setModel] = useState<"gemini-3.5-flash" | "gemini-3.5-flash-lite">(
+    "gemini-3.5-flash"
   );
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -372,16 +372,16 @@ export function StepCapture({
                 value={model}
                 onChange={(e) =>
                   setModel(
-                    e.target.value as "gemini-2.5-flash" | "gemini-2.5-pro"
+                    e.target.value as "gemini-3.5-flash" | "gemini-3.5-flash-lite"
                   )
                 }
                 className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium"
               >
-                <option value="gemini-2.5-flash">
-                  Gemini 2.5 Flash (Rápido en campo)
+                <option value="gemini-3.5-flash">
+                  Gemini 3.5 Flash (Alta precisión)
                 </option>
-                <option value="gemini-2.5-pro">
-                  Gemini 2.5 Pro (Máxima precisión)
+                <option value="gemini-3.5-flash-lite">
+                  Gemini 3.5 Flash Lite (Ultra rápido en campo)
                 </option>
               </select>
             </div>

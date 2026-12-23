@@ -129,38 +129,61 @@ export async function POST(req: NextRequest) {
       ? imageBase64.split(",")[1]
       : imageBase64;
 
+    const allowedModels = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
+    const envDefault =
+      process.env.GEMINI_VISION_MODEL &&
+      allowedModels.includes(process.env.GEMINI_VISION_MODEL)
+        ? process.env.GEMINI_VISION_MODEL
+        : "gemini-3.5-flash";
+
     const selectedModel =
-      model === "gemini-2.5-pro" || model === "gemini-2.5-flash"
-        ? model
-        : process.env.GEMINI_VISION_MODEL || "gemini-2.5-flash";
+      model && allowedModels.includes(model) ? model : envDefault;
 
     const ai = new GoogleGenAI({ apiKey });
 
-    const response = await ai.models.generateContent({
-      model: selectedModel,
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              inlineData: {
-                mimeType: mimeType || "image/jpeg",
-                data: cleanedBase64,
+    const runVision = (targetModel: string) =>
+      ai.models.generateContent({
+        model: targetModel,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                inlineData: {
+                  mimeType: mimeType || "image/jpeg",
+                  data: cleanedBase64,
+                },
               },
-            },
-            {
-              text: "Analiza este tablero eléctrico siguiendo el orden de rieles DIN de izquierda a derecha y devuelve el JSON estructurado con todos los interruptores detectados y su jerarquía.",
-            },
-          ],
+              {
+                text: "Analiza este tablero eléctrico siguiendo el orden de rieles DIN de izquierda a derecha y devuelve el JSON estructurado con todos los interruptores detectados y su jerarquía.",
+              },
+            ],
+          },
+        ],
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTIONS,
+          responseMimeType: "application/json",
+          responseSchema: RESPONSE_SCHEMA,
+          temperature: 0.1,
         },
-      ],
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTIONS,
-        responseMimeType: "application/json",
-        responseSchema: RESPONSE_SCHEMA,
-        temperature: 0.1,
-      },
-    });
+      });
+
+    let activeModel = selectedModel;
+    let response;
+    try {
+      response = await runVision(activeModel);
+    } catch (primaryErr) {
+      const fallbackModel =
+        activeModel === "gemini-3.5-flash"
+          ? "gemini-3.5-flash-lite"
+          : "gemini-3.5-flash";
+      console.warn(
+        `Modelo ${activeModel} falló, intentando fallback con ${fallbackModel}:`,
+        primaryErr
+      );
+      activeModel = fallbackModel;
+      response = await runVision(activeModel);
+    }
 
     const rawText = response.text;
     if (!rawText) {
@@ -199,7 +222,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       interruptores: normalized,
       notas_tecnicas: parsed.notas_tecnicas || "",
-      modelo_usado: selectedModel,
+      modelo_usado: activeModel,
     });
   } catch (err) {
     console.error("Error en /api/analyze:", err);
