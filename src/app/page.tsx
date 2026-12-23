@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Zap,
   Camera,
@@ -9,6 +10,7 @@ import {
   Moon,
   Sun,
   FlaskConical,
+  LogOut,
 } from "lucide-react";
 import { Breaker, ProjectMetadata } from "@/lib/types";
 import { SAMPLE_BREAKERS, SAMPLE_METADATA } from "@/lib/sample-data";
@@ -19,12 +21,19 @@ import { StepExport } from "@/components/StepExport";
 type Step = 1 | 2 | 3;
 
 export default function HomePage() {
+  const router = useRouter();
   const [step, setStep] = useState<Step>(1);
   const [breakers, setBreakers] = useState<Breaker[]>([]);
   const [metadata, setMetadata] = useState<ProjectMetadata>(SAMPLE_METADATA);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [aiNotes, setAiNotes] = useState<string | undefined>(undefined);
   const [darkMode, setDarkMode] = useState(false);
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -114,6 +123,16 @@ export default function HomePage() {
               ) : (
                 <Moon className="w-4 h-4" />
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Cerrar sesión"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:hover:bg-red-950/40 dark:hover:text-red-400 text-xs font-semibold transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Salir</span>
             </button>
           </div>
         </div>
